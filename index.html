@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Building Operations</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff3f7;color:#142c45;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:#142c45;color:white;padding:28px}
+header h1{margin:8px 0;font-size:30px}
+header p{color:#c5d5e5;margin:8px 0}
+main{max-width:1100px;margin:auto;padding:18px}
+h2{font-size:21px;margin:24px 0 12px}
+.stats,.modules{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:white;border-radius:14px;padding:18px;box-shadow:0 2px 8px #142c4509}
+.stat strong{display:block;font-size:30px;margin-top:8px}
+small,.muted{color:#64748b}
+.floors{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:14px}
+.floor{color:white;min-height:78px;background:#367c64}
+.floor strong{display:block;font-size:24px}
+.floor span{font-size:12px}
+.vacant{background:#7b8490}
+.partial{background:#a47a30}
+.lobby{background:#315d7e}
+.selected{outline:3px solid #142c45;outline-offset:2px}
+.module{text-align:left;background:white;color:#142c45;min-height:95px;box-shadow:0 2px 8px #142c4509}
+.module span{display:block;font-size:25px;margin-bottom:8px}
+label{display:block;font-size:14px;font-weight:600;margin:15px 0 6px}
+input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:11px;background:white;color:#142c45}
+textarea{min-height:80px}
+.primary{background:#142c45;color:white;width:100%;margin-top:15px;font-weight:600}
+.secondary{background:#e5edf4;color:#142c45;margin-top:10px}
+.checkrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e5e7eb}
+.checkrow select{width:115px}
+.score{font-size:30px;font-weight:bold;color:#367c64}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin:14px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.notice{background:#e1e9f1;padding:12px;border-radius:10px;font-size:13px;margin-bottom:15px}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.photo{background:#f4f6f9;border:1px dashed #9aaabb;border-radius:10px;padding:12px;overflow:hidden}
+.photo img{width:100%;border-radius:8px;margin-top:10px}
+.photo input{font-size:12px;padding:5px}
+.record{padding:12px 0;border-bottom:1px solid #e5e7eb;overflow-wrap:anywhere}
+footer{text-align:center;padding:25px;font-size:12px;color:#64748b}
+@media(min-width:750px){
+.stats{grid-template-columns:repeat(4,1fr)}
+.modules{grid-template-columns:repeat(4,1fr)}
+.floors{grid-template-columns:repeat(6,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+<small style="color:#c5d5e5">FACILITY MANAGEMENT</small>
+<h1>Building Operations</h1>
+<p>Quality Control &amp; Inspection Management</p>
+<p>Property 001 | 26 Floors</p>
+</header>
+<main>
+<div class="notice">DEMO MODE — Fictional information only. Records are stored on this browser, not shared with other users.</div>
+<div class="stats">
+<div class="card stat"><small>Total Floors</small><strong>26</strong></div>
+<div class="card stat"><small>Occupied Floors</small><strong>20</strong></div>
+<div class="card stat"><small>Vacant Floors</small><strong>4</strong></div>
+<div class="card stat"><small>Partially Vacant</small><strong>1</strong></div>
+</div>
+<h2>Floor Directory</h2>
+<div class="muted">Select a floor to view details</div>
+<div class="legend">
+<span><i class="dot" style="background:#367c64"></i>Occupied</span>
+<span><i class="dot" style="background:#7b8490"></i>Vacant</span>
+<span><i class="dot" style="background:#a47a30"></i>Partial</span>
+<span><i class="dot" style="background:#315d7e"></i>Common Area</span>
+</div>
+<div class="floors" id="floors"></div>
+<h2>Operations Center</h2>
+<div class="modules">
+<button class="module" onclick="show('inspection')"><span>☑</span>Floor Inspections</button>
+<button class="module" onclick="show('staff')"><span>♙</span>Staff Assignments</button>
+<button class="module" onclick="show('photos')"><span>📷</span>Photo Documentation</button>
+<button class="module" onclick="show('actions')"><span>⚒</span>Corrective Actions</button>
+<button class="module" onclick="show('schedule')"><span>▦</span>Work Schedule</button>
+<button class="module" onclick="show('reports')"><span>▥</span>Management Reports</button>
+<button class="module" onclick="show('evaluations')"><span>★</span>Employee Evaluations</button>
+<button class="module" onclick="show('settings')"><span>⚙</span>Settings</button>
+</div>
+<h2 id="floorTitle">Floor Details</h2>
+<div class="card" id="panel"></div>
+</main>
+<footer>Building Operations | Independent Demonstration</footer>
+<script>
+const vacant=[6,20,22,23];
+let floor=12;
+let mode='inspection';
+let data={};
+let property='Property 001';
+try{
+data=JSON.parse(localStorage.getItem('bo-demo-v1')||'{}');
+property=localStorage.getItem('bo-property')||property;
+}catch(e){}
+function save(){
+try{
+localStorage.setItem('bo-demo-v1',JSON.stringify(data));
+return true;
+}catch(e){
+alert('Browser storage unavailable or full. Record not saved permanently.');
+return false;
+}
+}
+function rec(f=floor){
+if(!data[f])data[f]={employee:'',history:[],actions:[],schedule:''};
+return data[f];
+}
+function name(f){return f===1?'Lobby':'Floor '+f}
+function status(f){
+return vacant.includes(f)?'Vacant':f===9?'Partial':f===1?'Common Area':'Occupied';
+}
+function el(tag,txt,cls){
+let e=document.createElement(tag);
+if(txt!==undefined)e.textContent=txt;
+if(cls)e.className=cls;
+return e;
+}
+function add(tag,txt,cls){
+let e=el(tag,txt,cls);
+document.getElementById('panel').appendChild(e);
+return e;
+}
+function field(label,tag,value=''){
+add('label',label);
+let e=add(tag);
+e.value=value;
+return e;
+}
+function btn(txt,fn){
+let b=add('button',txt,'primary');
+b.onclick=fn;
+return b;
+}
+function grid(){
+let g=document.getElementById('floors');
+g.replaceChildren();
+for(let f=26;f>=1;f--){
+let b=el('button',undefined,'floor '+(vacant.includes(f)?'vacant':f===9?'partial':f===1?'lobby':'')+(f===floor?' selected':''));
+b.append(el('strong',f===1?'Lobby':f),el('span',status(f)));
+b.onclick=()=>{floor=f;show('inspection')};
+g.appendChild(b);
+}
+}
+function show(m){
+mode=m;grid();
+let p=document.getElementById('panel');
+p.replaceChildren();
+document.getElementById('floorTitle').textContent=name(floor)+' — '+status(floor);
+let r=rec();
+add('div','Assigned Employee: '+(r.employee||'Unassigned'),'muted');
+if(m==='inspection'){
+add('h2','Quality Inspection');
+let items=vacant.includes(floor)?
+['General Condition','Dusting','Floor Condition','Restrooms','Water Leaks','Safety Hazards']:
+floor===1?['Entrance','Glass & Doors','Floor Condition','Elevators','Trash Removal','Dusting']:
+['Restrooms','Toilets & Sinks','Mirrors','Trash Removal','Vacuuming','Dusting','Office Areas','Hallways','Doors & Glass'];
+if(floor===9)items.push('Vacant Section Condition');
+let controls=[];
+let score=el('div','—','score');
+function calculate(){
+let values=controls.map(c=>c.value);
+let pass=values.filter(v=>v==='Pass').length;
+let fail=values.filter(v=>v==='Fail').length;
+let s=pass+fail?Math.round(100*pass/(pass+fail)):null;
+score.textContent=s===null?'—':s+'%';
+return s;
+}
+items.forEach(item=>{
+let row=add('div',undefined,'checkrow');
+row.appendChild(el('span',item));
+let s=el('select');
+['Pending','Pass','Fail','N/A'].forEach(v=>s.appendChild(el('option',v)));
+s.onchange=calculate;
+row.appendChild(s);controls.push(s);
+});
+add('label','Quality Score');
+p.appendChild(score);
+let notes=field('Inspection Notes','textarea');
+btn('Save Inspection',()=>{
+if(controls.some(c=>c.value==='Pending')){
+alert('Complete all inspection items first.');return;
+}
+let results=items.map((item,i)=>({item,result:controls[i].value}));
+r.history.push({date:new Date().toISOString(),employee:r.employee||'Unassigned',score:calculate(),results,notes:notes.value});
+results.filter(x=>x.result==='Fail').forEach(x=>r.actions.push({issue:x.item,notes:notes.value,status:'Open',date:new Date().toISOString()}));
+if(save()){alert('Inspection saved.');show('reports')}
+});
+}
+if(m==='staff'){
+add('h2','Staff Assignment');
+let employee=field('Assigned Employee','input',r.employee);
+employee.placeholder='Unassigned';
+btn('Save Assignment',()=>{r.employee=employee.value;if(save())show('staff')});
+}
+if(m==='photos'){
+add('h2','Photo Documentation');
+add('p','Use sample photos only. Photos stay in this browser.');
+let issue=field('Deficiency / Description','textarea');
+let pictures={};
+let pending=0;
+let wrap=add('div',undefined,'photos');
+['Before','After'].forEach(type=>{
+let box=el('div',undefined,'photo');
+box.appendChild(el('strong',type+' Photo'));
+let input=el('input');
+input.type='file';input.accept='image/*';
+input.setAttribute('capture','environment');
+let img=el('img');img.hidden=true;
+input.onchange=()=>{
+let file=input.files[0];if(!file)return;
+pending++;
+let reader=new FileReader();
+reader.onload=()=>{
+let image=new Image();
+image.onload=()=>{
+let canvas=document.createElement('canvas');
+let scale=Math.min(1,700/Math.max(image.width,image.height));
+canvas.width=Math.round(image.width*scale);
+canvas.height=Math.round(image.height*scale);
+canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+pictures[type]=canvas.toDataURL('image/jpeg',0.65);
+img.src=pictures[type];img.hidden=false;pending--;
+};
+image.onerror=()=>{pending--;alert('Unsupported photo format.')};
+image.src=reader.result;
+};
+reader.onerror=()=>{pending--;alert('Unable to read photo.')};
+reader.readAsDataURL(file);
+};
+box.append(input,img);wrap.appendChild(box);
+});
+btn('Save Photo Record',()=>{
+if(pending){alert('Wait for photos to finish loading.');return}
+if(!issue.value.trim()||!Object.keys(pictures).length){alert('Add a description and a photo.');return}
+r.actions.push({issue:issue.value,status:'Open',date:new Date().toISOString(),pictures});
+if(save())show('actions');
+});
+}
+if(m==='actions'){
+add('h2','Corrective Actions');
+if(!r.actions.length)add('p','No corrective actions recorded.');
+r.actions.forEach(a=>{
+let box=add('div',undefined,'record');
+box.appendChild(el('strong',a.issue));
+box.appendChild(el('p',a.notes||''));
+let s=el('select');
+['Open','Assigned','In Progress','Resolved','Verified'].forEach(v=>s.appendChild(el('option',v)));
+s.value=a.status;
+s.onchange=()=>{a.status=s.value;save()};
+box.appendChild(s);
+Object.entries(a.pictures||{}).forEach(([k,v])=>{
+box.appendChild(el('p',k+' Photo'));
+let img=el('img');img.src=v;img.style.maxWidth='100%';box.appendChild(img);
+});
+});
+let issue=field('New Corrective Action','textarea');
+btn('Add Action',()=>{
+if(!issue.value.trim())return;
+r.actions.push({issue:issue.value,status:'Open',date:new Date().toISOString()});
+if(save())show('actions');
+});
+}
+if(m==='schedule'){
+add('h2','Work Schedule');
+let schedule=field('Cleaning Tasks & Frequency','textarea',r.schedule);
+schedule.placeholder='Daily, weekly or monthly tasks';
+btn('Save Schedule',()=>{r.schedule=schedule.value;if(save())alert('Schedule saved.')});
+}
+if(m==='reports'){
+add('h2','Management Reports');
+let all=Object.entries(data).flatMap(([f,d])=>d.history.map(h=>({...h,floor:Number(f)})));
+let scored=all.filter(h=>h.score!==null);
+add('p','Total Inspections: '+all.length);
+add('p','Floors Inspected: '+new Set(all.map(h=>h.floor)).size+' / 26');
+add('p','Average Inspection Score: '+(scored.length?Math.round(scored.reduce((s,h)=>s+h.score,0)/scored.length)+'%':'—'));
+add('p','Pending Corrections: '+Object.values(data).flatMap(d=>d.actions).filter(a=>a.status!=='Verified'&&a.status!=='Resolved').length);
+add('h2','Inspection History');
+all.sort((a,b)=>b.date.localeCompare(a.date)).forEach(h=>{
+let box=add('div',undefined,'record');
+box.append(el('strong',name(h.floor)+' | '+(h.score===null?'N/A':h.score+'%')),el('p',new Date(h.date).toLocaleString()+' | '+h.employee),el('p',h.notes||''));
+let details=el('details');
+details.appendChild(el('summary','Inspection Details'));
+h.results.forEach(x=>details.appendChild(el('p',x.item+': '+x.result)));
+box.appendChild(details);
+});
+if(!all.length)add('p','No inspections recorded.');
+}
+if(m==='evaluations'){
+add('h2','Employee Quality Summary');
+let groups={};
+Object.values(data).forEach(d=>d.history.forEach(h=>{
+if(h.employee!=='Unassigned'&&h.score!==null){
+if(!groups[h.employee])groups[h.employee]=[];
+groups[h.employee].push(h.score);
+}
+}));
+Object.entries(groups).forEach(([employee,scores])=>{
+add('p',employee+' — '+Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)+'% | '+scores.length+' inspections','record');
+});
+if(!Object.keys(groups).length)add('p','No assigned employee inspection results yet.');
+add('small','Inspection averages are not formal employee performance ratings.');
+}
+if(m==='settings'){
+add('h2','Property Settings');
+let prop=field('Demo Property Name','input',property);
+btn('Save Property Name',()=>{
+property=prop.value||'Property 001';
+try{localStorage.setItem('bo-property',property)}catch(e){}
+document.querySelector('header p:last-child').textContent=property+' | 26 Floors';
+});
+btn('Reset Demo Data',()=>{
+if(confirm('Delete all local demonstration records?')){
+data={};save();show('inspection');
+}
+});
+}
+}
+document.querySelector('header p:last-child').textContent=property+' | 26 Floors';
+show('inspection');
+</script>
+</body>
+</html>
